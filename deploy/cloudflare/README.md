@@ -46,3 +46,7 @@ The deploy command uses the existing Worker name `ticket-desk-production`. Exist
 - D1 schema migrations are not applied automatically by `wrangler deploy`. Back up D1 and apply migrations as a separate, deliberate step with rollback ready.
 - The Worker calls OpenBot through `TICKET_DESK_BRIDGE_URL` using the bridge Access service token and bridge token; it does not expose any VPS port.
 - Do not commit `.env` files, `.dev.vars`, tokens, or Access client secrets.
+
+## Deployment verification
+
+- 2026-12-23: First Workers Builds run from `worker-production` succeeded and deployed Worker version 6; route, D1 binding and all four Worker secrets stayed attached.
