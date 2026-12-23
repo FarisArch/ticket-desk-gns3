@@ -24,6 +24,7 @@ try {
     throw new Error("The restored database must include Ticket Desk migrations through 0003");
   }
   if (!hasTable("openbot_claims")) db.exec(readFileSync("drizzle/0004_openbot_claims.sql", "utf8"));
+  if (!ticketColumns().has("live_thread_id")) db.exec(readFileSync("drizzle/0005_thread_handoff.sql", "utf8"));
 } finally {
   db.close();
 }

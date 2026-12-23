@@ -4,6 +4,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { getDb } from "../db";
 import { openBotClaims } from "../db/schema";
 import { isPending } from "./lab-status";
+import { bridgeFetch } from "./bridge";
 import type { Mode } from "./modes";
 
 const id = z.string().min(1).max(150).regex(/^[a-zA-Z0-9_-]+$/);
@@ -32,43 +33,16 @@ export function isOpenBotReference(reference: string | null | undefined) {
   return reference?.startsWith("openbot:") ?? false;
 }
 
-async function automationFiles() {
-  const { readFile } = await import("node:fs/promises");
-  const directory = env.OPENBOT_AUTOMATION_DIR || "/run/openbot-automation";
-  const [urlText, tokenText] = await Promise.all([
-    readFile(directory + "/url", "utf8"),
-    readFile(directory + "/token", "utf8"),
-  ]);
-  const url = new URL(urlText.trim());
-  const token = tokenText.trim();
-  if (url.protocol !== "http:" || url.hostname !== "127.0.0.1" || !url.port ||
-      url.username || url.password || url.pathname !== "/" || url.search || url.hash || !token) {
-    throw new Error("Invalid OpenBot automation configuration");
-  }
-  return { origin: url.origin, token };
-}
-
 async function callOpenBot(path: string, body?: { text: string; clientMessageId: string }) {
   const encoded = body ? JSON.stringify(body) : undefined;
   if (encoded && new TextEncoder().encode(encoded).byteLength > 32 * 1024) {
     throw new Error("OpenBot message exceeds the local automation API limit");
   }
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const { origin, token } = await automationFiles();
-    const response = await fetch(origin + path, {
-      method: body ? "POST" : "GET",
-      headers: { Authorization: "Bearer " + token, Accept: "application/json",
-        ...(body ? { "Content-Type": "application/json" } : {}) },
-      body: encoded,
-      cache: "no-store",
-      redirect: "manual",
-      signal: AbortSignal.timeout(12_000),
-    });
-    if (response.status === 401 && attempt === 0) continue;
-    if (!response.ok) throw new OpenBotHttpError(response.status);
-    return response.json() as Promise<unknown>;
-  }
-  throw new Error("OpenBot rejected its automation token");
+  // The VPS bridge reads OpenBot's current loopback URL and token and retries
+  // once on a rotated token. The Worker never holds the OpenBot token.
+  const response = await bridgeFetch("/openbot" + path, body ? { method: "POST", body: encoded } : {});
+  if (!response.ok) throw new OpenBotHttpError(response.status);
+  return response.json() as Promise<unknown>;
 }
 
 function normalize(agent: string, result: z.infer<typeof delivery>) {

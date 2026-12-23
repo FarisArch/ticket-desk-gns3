@@ -21,6 +21,7 @@ export const tickets = sqliteTable("tickets", {
   liveChatUrl: text("live_chat_url"),
   liveStatus: text("live_status").$type<RunStatus>(),
   liveConversationId: text("live_conversation_id"),
+  liveThreadId: text("live_thread_id"),
   labDetails: text("lab_details", { mode: "json" }).$type<LabDetails>(),
   labBlockReason: text("lab_block_reason"),
   cleanupRequest: text("cleanup_request"),
