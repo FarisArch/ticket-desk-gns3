@@ -1,0 +1,21 @@
+services:
+  ticket-desk:
+    build:
+      context: ../..
+    network_mode: host
+    # Read-only access to OpenBot files owned by the host's openbot service user.
+    user: "${TICKET_DESK_UID:?Set the OpenBot host UID}:${TICKET_DESK_GID:?Set the OpenBot host GID}"
+    restart: unless-stopped
+    environment:
+      TICKET_DESK_PUBLIC_ORIGIN: "${TICKET_DESK_PUBLIC_ORIGIN:?Set the public HTTPS origin}"
+      OPENBOT_SCRATCH_AGENT_ID: "${OPENBOT_SCRATCH_AGENT_ID:?Set the scratch agent ID}"
+      OPENBOT_BRANCH_AGENT_ID: "${OPENBOT_BRANCH_AGENT_ID:-}"
+      TICKET_DESK_LIVE_CODE_FILE: /run/secrets/ticket_live_code
+    volumes:
+      - "${TICKET_DESK_DATA_DIR:?Set a writable host data directory}:/data"
+      - "${OPENBOT_AUTOMATION_DIR:?Set the host automation directory}:/run/openbot-automation:ro"
+    secrets:
+      - ticket_live_code
+secrets:
+  ticket_live_code:
+    file: "${TICKET_DESK_LIVE_CODE_FILE:?Set the host access-code file}"

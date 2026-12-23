@@ -1,0 +1,10 @@
+.git
+.next
+.wrangler
+.sites-runtime
+dist
+node_modules
+.env*
+*.sqlite*
+**/*.pem
+**/*.key
